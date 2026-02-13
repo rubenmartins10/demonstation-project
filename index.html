@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦆 Rubber Duck Detector 🦆</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container {
+            text-align: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        h1 {
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .status {
+            color: #FFD700;
+            font-size: 1.5rem;
+            margin: 1rem 0;
+            min-height: 2rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #video-container {
+            position: relative;
+            display: inline-block;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin: 1rem 0;
+            transition: transform 0.1s;
+        }
+
+        #video-container.shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+
+        #video-container.rainbow-pulse {
+            animation: rainbow-pulse 2s;
+        }
+
+        @keyframes rainbow-pulse {
+            0%, 100% { box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+            16% { box-shadow: 0 0 30px 10px rgba(255,0,0,0.7); }
+            33% { box-shadow: 0 0 30px 10px rgba(255,165,0,0.7); }
+            50% { box-shadow: 0 0 30px 10px rgba(255,255,0,0.7); }
+            66% { box-shadow: 0 0 30px 10px rgba(0,255,0,0.7); }
+            83% { box-shadow: 0 0 30px 10px rgba(0,0,255,0.7); }
+        }
+
+        #webcam {
+            display: block;
+            max-width: 640px;
+            width: 100%;
+            transform: scaleX(-1);
+            border-radius: 20px;
+            transition: filter 0.3s;
+        }
+
+        #webcam.hue-rotate {
+            animation: hue-rotate 3s;
+        }
+
+        @keyframes hue-rotate {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: scaleX(-1);
+        }
+
+        .duck-celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 15rem;
+            z-index: 100;
+            animation: duckPop 1s ease-out;
+            pointer-events: none;
+            display: none;
+        }
+
+        @keyframes duckPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2) rotate(180deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(360deg);
+                opacity: 1;
+            }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            animation: confetti-fall 3s linear;
+            pointer-events: none;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .flying-duck {
+            position: fixed;
+            font-size: 4rem;
+            pointer-events: none;
+            z-index: 98;
+        }
+
+        @keyframes fly-from-left {
+            from { transform: translateX(-100px) rotate(-20deg); opacity: 0; }
+            to { transform: translateX(calc(100vw + 100px)) rotate(20deg); opacity: 1; }
+        }
+
+        @keyframes fly-from-right {
+            from { transform: translateX(100px) rotate(20deg); opacity: 0; }
+            to { transform: translateX(calc(-100vw - 100px)) rotate(-20deg); opacity: 1; }
+        }
+
+        @keyframes fly-from-top {
+            from { transform: translateY(-100px) rotate(180deg); opacity: 0; }
+            to { transform: translateY(calc(100vh + 100px)) rotate(180deg); opacity: 1; }
+        }
+
+        @keyframes fly-from-bottom {
+            from { transform: translateY(100px) rotate(0deg); opacity: 0; }
+            to { transform: translateY(calc(-100vh - 100px)) rotate(0deg); opacity: 1; }
+        }
+
+        .message {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            z-index: 99;
+            pointer-events: none;
+            display: none;
+        }
+
+        .message.typewriter {
+            animation: messageAppear 0.5s ease-out;
+        }
+
+        @keyframes messageAppear {
+            from {
+                transform: translateX(-50%) scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .message-bubble {
+            position: fixed;
+            padding: 10px 20px;
+            background: rgba(255, 215, 0, 0.9);
+            color: #333;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 97;
+            pointer-events: none;
+            animation: bubble-float 3s ease-out forwards;
+        }
+
+        @keyframes bubble-float {
+            0% {
+                transform: translateY(0) scale(0);
+                opacity: 0;
+            }
+            20% {
+                transform: translateY(-50px) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-300px) scale(0.8);
+                opacity: 0;
+            }
+        }
+
+        .particle {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 96;
+        }
+
+        @keyframes particle-burst {
+            to {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .spotlight {
+            position: fixed;
+            pointer-events: none;
+            z-index: 95;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            animation: spotlight-pulse 2s ease-out;
+        }
+
+        @keyframes spotlight-pulse {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .wave {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            animation: wave-flow 3s ease-in-out;
+        }
+
+        @keyframes wave-flow {
+            0% { opacity: 0; transform: translateY(100%); }
+            50% { opacity: 0.6; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(0); }
+        }
+
+        .firework {
+            position: fixed;
+            pointer-events: none;
+            z-index: 94;
+        }
+
+        @keyframes firework-burst {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        .duck-trail {
+            position: fixed;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 93;
+            animation: trail-fade 0.5s forwards;
+        }
+
+        @keyframes trail-fade {
+            to {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+        }
+
+        button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+            margin: 1rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0,0,0,0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            color: white;
+            font-size: 1.2rem;
+            margin: 1rem;
+        }
+
+        .duck-counter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 50;
+            transition: transform 0.3s;
+        }
+
+        .duck-counter.explode {
+            animation: counter-explode 0.6s;
+        }
+
+        @keyframes counter-explode {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .instructions {
+            color: white;
+            font-size: 1.1rem;
+            margin: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            max-width: 600px;
+        }
+
+        body.duck-cursor {
+            cursor: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦆 Rubber Duck Detector 🦆</h1>
+
+        <div class="instructions">
+            Hold up a rubber duck (or anything duck-like) to the camera and watch the magic happen!
+        </div>
+
+        <div class="status" id="status">Initializing...</div>
+
+        <div id="video-container">
+            <video id="webcam" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <button id="startBtn" style="display: none;">Start Duck Detection!</button>
+        <div class="loading" id="loading">Loading AI model...</div>
+    </div>
+
+    <div class="duck-counter" id="counter">
+        Ducks Found: 0 🦆
+    </div>
+
+    <div class="duck-celebration" id="celebration">🦆</div>
+    <div class="message" id="message"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+
+    <script>
+        let model;
+        let video;
+        let canvas;
+        let ctx;
+        let isDetecting = false;
+        let duckCount = 0;
+        let lastDuckTime = 0;
+        let celebrationTimeout;
+        let detectionHistory = [];
+        let performanceMode = 'high'; // high, medium, low
+        let frameCount = 0;
+        let lastFpsCheck = Date.now();
+        let currentFps = 60;
+        let duckTrailActive = false;
+
+        const messages = {
+            epic: [
+                "LEGENDARY DUCK! 🦆👑",
+                "ULTIMATE QUACKER! 🌟",
+                "MASTER DUCK! ✨",
+                "SUPREME DUCKY! 💎"
+            ],
+            great: [
+                "AMAZING DUCK! 🎉",
+                "FANTASTIC QUACKER! 🌈",
+                "WONDERFUL DUCKY! 💛",
+                "SPECTACULAR DUCK! 🎊"
+            ],
+            good: [
+                "DUCK FOUND! 🦆",
+                "QUACK QUACK! 💚",
+                "DUCKY DETECTED! 🎯",
+                "RUBBER DUCK! ⭐"
+            ]
+        };
+
+        // Animation Manager Class
+        class AnimationManager {
+            constructor() {
+                this.activeAnimations = [];
+                this.maxAnimations = this.isMobile() ? 5 : 10;
+                this.cleanupInterval = null;
+                this.startCleanupTimer();
+            }
+
+            isMobile() {
+                return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            }
+
+            canAddAnimation() {
+                return this.activeAnimations.length < this.maxAnimations;
+            }
+
+            addAnimation(element, duration) {
+                if (this.canAddAnimation()) {
+                    this.activeAnimations.push({ element, endTime: Date.now() + duration });
+                    return true;
+                }
+                return false;
+            }
+
+            cleanup() {
+                const now = Date.now();
+                this.activeAnimations = this.activeAnimations.filter(anim => {
+                    if (now >= anim.endTime) {
+                        if (anim.element && anim.element.parentNode) {
+                            anim.element.remove();
+                        }
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Also clean up any orphaned animation elements
+                const animElements = document.querySelectorAll('.confetti, .flying-duck, .message-bubble, .particle, .spotlight, .wave, .firework, .duck-trail');
+                animElements.forEach(el => {
+                    const created = parseInt(el.dataset.created || '0');
+                    if (created && now - created > 10000) {
+                        el.remove();
+                    }
+                });
+            }
+
+            startCleanupTimer() {
+                this.cleanupInterval = setInterval(() => this.cleanup(), 5000);
+            }
+
+            destroy() {
+                if (this.cleanupInterval) {
+                    clearInterval(this.cleanupInterval);
+                }
+                this.cleanup();
+            }
+        }
+
+        const animManager = new AnimationManager();
+
+        // Layer 1: Weighted COCO-SSD Scoring
+        function calculateWeightedScore(prediction) {
+            let score = prediction.score;
+
+            // Class weight multipliers
+            if (prediction.class === 'bird') {
+                score *= 1.5; // Birds are likely ducks
+            } else if (prediction.class === 'toy') {
+                score *= 1.3; // Toys could be rubber ducks
+            } else if (prediction.class === 'bottle') {
+                score *= 0.7; // Bottles sometimes false positive
+            } else if (prediction.class === 'person') {
+                return 0; // Remove person detection
+            }
+
+            // Size validation (ducks should be 5-50% of frame)
+            const bbox = prediction.bbox;
+            const objectArea = bbox[2] * bbox[3];
+            const frameArea = canvas.width * canvas.height;
+            const sizeRatio = objectArea / frameArea;
+
+            if (sizeRatio < 0.05 || sizeRatio > 0.5) {
+                score *= 0.5; // Penalize objects that are too small or too large
+            }
+
+            // Aspect ratio validation (0.5-2.0 for duck-like shapes)
+            const aspectRatio = bbox[2] / bbox[3];
+            if (aspectRatio < 0.5 || aspectRatio > 2.0) {
+                score *= 0.7; // Penalize unusual aspect ratios
+            }
+
+            return Math.min(score, 1.0); // Cap at 1.0
+        }
+
+        // Layer 2: Color Detection (HSV Analysis)
+        function detectDuckColors(bbox) {
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
+
+            const width = Math.floor(bbox[2]);
+            const height = Math.floor(bbox[3]);
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+
+            // Draw the region
+            tempCtx.drawImage(video,
+                Math.floor(bbox[0]), Math.floor(bbox[1]), width, height,
+                0, 0, width, height
+            );
+
+            const imageData = tempCtx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+
+            let yellowOrangePixels = 0;
+            let totalSampled = 0;
+
+            // Sample every 10th pixel for performance
+            for (let i = 0; i < data.length; i += 40) { // 40 = 10 pixels * 4 (RGBA)
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+
+                // Convert RGB to HSV
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const v = max / 255;
+                const s = max === 0 ? 0 : (max - min) / max;
+
+                let h = 0;
+                if (max !== min) {
+                    const delta = max - min;
+                    if (max === r) {
+                        h = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
+                    } else if (max === g) {
+                        h = ((b - r) / delta + 2) / 6;
+                    } else {
+                        h = ((r - g) / delta + 4) / 6;
+                    }
+                }
+                h *= 360; // Convert to degrees
+
+                // Check for yellow (45-65°) or orange (15-45°)
+                if (s > 0.3 && v > 0.3) { // Sufficient saturation and brightness
+                    if ((h >= 15 && h <= 65)) {
+                        yellowOrangePixels++;
+                    }
+                }
+
+                totalSampled++;
+            }
+
+            const colorRatio = totalSampled > 0 ? yellowOrangePixels / totalSampled : 0;
+
+            // Return color confidence (0-1)
+            // Require 15%+ yellow/orange for boost
+            if (colorRatio >= 0.15) {
+                return Math.min(colorRatio * 2, 1.0); // Boost score
+            }
+
+            return colorRatio > 0.05 ? 0.3 : 0; // Some color detected or none
+        }
+
+        // Layer 3: Multi-Frame Validation
+        function validateMultiFrame(prediction, colorScore) {
+            const now = Date.now();
+
+            // Add current detection to history
+            detectionHistory.push({
+                time: now,
+                class: prediction.class,
+                score: prediction.score,
+                colorScore: colorScore,
+                bbox: prediction.bbox
+            });
+
+            // Keep only last 5 frames (~150ms at 30fps)
+            detectionHistory = detectionHistory.filter(det => now - det.time < 200);
+
+            // Require 3 out of last 5 frames
+            if (detectionHistory.length >= 3) {
+                // Average scores across frames
+                const avgScore = detectionHistory.reduce((sum, det) => sum + det.score, 0) / detectionHistory.length;
+                const avgColorScore = detectionHistory.reduce((sum, det) => sum + det.colorScore, 0) / detectionHistory.length;
+
+                return {
+                    validated: true,
+                    avgScore: avgScore,
+                    avgColorScore: avgColorScore,
+                    confidence: (avgScore * 0.7 + avgColorScore * 0.3) // Weighted combination
+                };
+            }
+
+            return { validated: false };
+        }
+
+        // Performance Monitoring
+        function updatePerformance() {
+            frameCount++;
+            const now = Date.now();
+
+            if (now - lastFpsCheck > 1000) {
+                currentFps = frameCount;
+                frameCount = 0;
+                lastFpsCheck = now;
+
+                // Auto-adjust performance mode
+                if (currentFps < 20 && performanceMode !== 'low') {
+                    performanceMode = 'low';
+                    console.log('Switched to LOW performance mode');
+                } else if (currentFps < 40 && currentFps >= 20 && performanceMode === 'high') {
+                    performanceMode = 'medium';
+                    console.log('Switched to MEDIUM performance mode');
+                } else if (currentFps >= 50 && performanceMode !== 'high') {
+                    performanceMode = 'high';
+                    console.log('Switched to HIGH performance mode');
+                }
+            }
+        }
+
+        async function init() {
+            video = document.getElementById('webcam');
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+
+            try {
+                // Load the model
+                document.getElementById('status').textContent = 'Loading AI model...';
+                model = await cocoSsd.load();
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('status').textContent = 'Model loaded! Starting camera...';
+
+                // Get webcam
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' }
+                });
+                video.srcObject = stream;
+
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    document.getElementById('status').textContent = '👀 Looking for ducks...';
+                    startDetection();
+                };
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('status').textContent = '❌ Error: ' + error.message;
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function startDetection() {
+            isDetecting = true;
+            detectFrame();
+        }
+
+        async function detectFrame() {
+            if (!isDetecting) return;
+
+            updatePerformance();
+
+            const predictions = await model.detect(video);
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let bestDetection = null;
+            let highestConfidence = 0;
+
+            // Process predictions with multi-layer pipeline
+            for (const prediction of predictions) {
+                // Look for bird, toy, or duck
+                const isDuckLike = prediction.class === 'bird' ||
+                                   prediction.class === 'toy' ||
+                                   prediction.class === 'duck' ||
+                                   prediction.class === 'bottle';
+
+                if (isDuckLike) {
+                    // Layer 1: Weighted scoring
+                    const weightedScore = calculateWeightedScore(prediction);
+
+                    if (weightedScore > 0.3) { // Preliminary threshold
+                        // Layer 2: Color detection
+                        const colorScore = detectDuckColors(prediction.bbox);
+
+                        // Combine scores
+                        const combinedScore = weightedScore * 0.7 + colorScore * 0.3;
+
+                        // Layer 3: Multi-frame validation
+                        const validation = validateMultiFrame(prediction, colorScore);
+
+                        if (validation.validated && validation.confidence > 0.5) {
+                            if (validation.confidence > highestConfidence) {
+                                highestConfidence = validation.confidence;
+                                bestDetection = {
+                                    ...prediction,
+                                    finalConfidence: validation.confidence
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Draw best detection if found
+            if (bestDetection) {
+                // Draw bounding box
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(
+                    bestDetection.bbox[0],
+                    bestDetection.bbox[1],
+                    bestDetection.bbox[2],
+                    bestDetection.bbox[3]
+                );
+
+                // Draw label
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 20px Comic Sans MS';
+                const confidencePercent = Math.round(bestDetection.finalConfidence * 100);
+                ctx.fillText(
+                    '🦆 DUCK! ' + confidencePercent + '%',
+                    bestDetection.bbox[0],
+                    bestDetection.bbox[1] > 25 ? bestDetection.bbox[1] - 10 : bestDetection.bbox[1] + 25
+                );
+
+                // Trigger celebration if enough time has passed
+                const now = Date.now();
+                if (now - lastDuckTime > 2000) {
+                    lastDuckTime = now;
+                    celebrate(bestDetection.finalConfidence, bestDetection.bbox);
+                }
+            }
+
+            requestAnimationFrame(detectFrame);
+        }
+
+        function celebrate(confidence, bbox) {
+            duckCount++;
+
+            // Determine celebration tier
+            let tier = 'good';
+            let messageArray = messages.good;
+            let effectLevel = 1;
+
+            if (confidence >= 0.8) {
+                tier = 'epic';
+                messageArray = messages.epic;
+                effectLevel = 3;
+            } else if (confidence >= 0.6) {
+                tier = 'great';
+                messageArray = messages.great;
+                effectLevel = 2;
+            }
+
+            // Tier 1 (Immediate): Counter, Screen shake, Sound
+            animateCounter();
+            screenShake();
+            playQuack(tier);
+
+            // Tier 2 (100ms): Flying ducks, Confetti
+            setTimeout(() => {
+                createFlyingDucks(effectLevel);
+                createEnhancedConfetti(effectLevel);
+            }, 100);
+
+            // Tier 3 (300ms): Rainbow pulse, Message, Fanfare
+            setTimeout(() => {
+                rainbowPulse();
+                showTypewriterMessage(messageArray);
+                if (tier === 'epic') {
+                    playFanfare();
+                }
+            }, 300);
+
+            // Tier 4 (500ms): Message bubbles, Waves, Fireworks, Trail, Particle burst
+            setTimeout(() => {
+                createMessageBubbles(effectLevel);
+                if (effectLevel >= 2) {
+                    createBackgroundWaves();
+                    createParticleBurst(bbox);
+                }
+                if (effectLevel >= 3) {
+                    createFireworks();
+                    activateDuckTrail();
+                }
+            }, 500);
+
+            // Tier 5 (700ms): Video effects, Spotlight
+            setTimeout(() => {
+                if (effectLevel >= 2) {
+                    createSpotlight(bbox);
+                }
+                if (effectLevel >= 3) {
+                    videoHueRotate();
+                }
+            }, 700);
+
+            // Show big duck emoji
+            const celebration = document.getElementById('celebration');
+            celebration.style.display = 'block';
+            celebration.style.animation = 'none';
+            setTimeout(() => {
+                celebration.style.animation = 'duckPop 1s ease-out';
+            }, 10);
+
+            // Hide celebration after animation
+            clearTimeout(celebrationTimeout);
+            celebrationTimeout = setTimeout(() => {
+                celebration.style.display = 'none';
+            }, 1000);
+        }
+
+        // Animation 1: Animated Duck Counter Explosion
+        function animateCounter() {
+            const counter = document.getElementById('counter');
+            counter.textContent = `Ducks Found: ${duckCount} 🦆`;
+            counter.classList.remove('explode');
+            setTimeout(() => counter.classList.add('explode'), 10);
+            setTimeout(() => counter.classList.remove('explode'), 600);
+        }
+
+        // Animation 2: Screen Shake
+        function screenShake() {
+            const container = document.getElementById('video-container');
+            container.classList.remove('shake');
+            setTimeout(() => container.classList.add('shake'), 10);
+            setTimeout(() => container.classList.remove('shake'), 500);
+        }
+
+        // Animation 3: Rainbow Border Pulse
+        function rainbowPulse() {
+            const container = document.getElementById('video-container');
+            container.classList.remove('rainbow-pulse');
+            setTimeout(() => container.classList.add('rainbow-pulse'), 10);
+            setTimeout(() => container.classList.remove('rainbow-pulse'), 2000);
+        }
+
+        // Animation 4: Video Hue Rotate
+        function videoHueRotate() {
+            const video = document.getElementById('webcam');
+            video.classList.remove('hue-rotate');
+            setTimeout(() => video.classList.add('hue-rotate'), 10);
+            setTimeout(() => video.classList.remove('hue-rotate'), 3000);
+        }
+
+        // Animation 5: Enhanced Confetti
+        function createEnhancedConfetti(level) {
+            const count = level === 3 ? 100 : level === 2 ? 75 : 50;
+            const shapes = ['circle', 'square', 'triangle'];
+            const colors = ['#FFD700', '#FF69B4', '#00CED1', '#FF6347', '#7FFF00', '#FF1493', '#FFA500', '#9370DB'];
+
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    if (!animManager.canAddAnimation() && performanceMode === 'low') return;
+
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.dataset.created = Date.now();
+
+                    const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                    if (shape === 'square') {
+                        confetti.style.borderRadius = '0';
+                    } else if (shape === 'triangle') {
+                        confetti.style.borderRadius = '0';
+                        confetti.style.width = '0';
+                        confetti.style.height = '0';
+                        confetti.style.borderLeft = '5px solid transparent';
+                        confetti.style.borderRight = '5px solid transparent';
+                        confetti.style.borderBottom = `10px solid ${colors[Math.floor(Math.random() * colors.length)]}`;
+                        confetti.style.background = 'transparent';
+                    } else {
+                        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    }
+
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = -20 + 'px';
+                    confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+                    confetti.style.animationDelay = (Math.random() * 0.5) + 's';
+
+                    document.body.appendChild(confetti);
+                    animManager.addAnimation(confetti, 5000);
+                }, i * 20);
+            }
+        }
+
+        // Animation 6: Flying Duck Emojis
+        function createFlyingDucks(level) {
+            const count = level === 3 ? 15 : level === 2 ? 10 : 6;
+            const directions = ['left', 'right', 'top', 'bottom'];
+
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    if (!animManager.canAddAnimation() && performanceMode === 'low') return;
+
+                    const duck = document.createElement('div');
+                    duck.className = 'flying-duck';
+                    duck.textContent = '🦆';
+                    duck.dataset.created = Date.now();
+
+                    const direction = directions[Math.floor(Math.random() * directions.length)];
+                    const duration = 1.5 + Math.random();
+
+                    if (direction === 'left') {
+                        duck.style.left = '-100px';
+                        duck.style.top = Math.random() * 100 + '%';
+                        duck.style.animation = `fly-from-left ${duration}s linear`;
+                    } else if (direction === 'right') {
+                        duck.style.right = '-100px';
+                        duck.style.top = Math.random() * 100 + '%';
+                        duck.style.animation = `fly-from-right ${duration}s linear`;
+                    } else if (direction === 'top') {
+                        duck.style.top = '-100px';
+                        duck.style.left = Math.random() * 100 + '%';
+                        duck.style.animation = `fly-from-top ${duration}s linear`;
+                    } else {
+                        duck.style.bottom = '-100px';
+                        duck.style.left = Math.random() * 100 + '%';
+                        duck.style.animation = `fly-from-bottom ${duration}s linear`;
+                    }
+
+                    document.body.appendChild(duck);
+                    animManager.addAnimation(duck, duration * 1000);
+                }, i * 100);
+            }
+        }
+
+        // Animation 7: Floating Message Bubbles
+        function createMessageBubbles(level) {
+            const count = level === 3 ? 8 : level === 2 ? 5 : 3;
+            const bubbleMessages = ['QUACK!', 'WOW!', 'AMAZING!', 'YAY!', '🦆', '⭐', '🎉', '💛'];
+
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    if (!animManager.canAddAnimation()) return;
+
+                    const bubble = document.createElement('div');
+                    bubble.className = 'message-bubble';
+                    bubble.textContent = bubbleMessages[Math.floor(Math.random() * bubbleMessages.length)];
+                    bubble.dataset.created = Date.now();
+
+                    bubble.style.left = (20 + Math.random() * 60) + '%';
+                    bubble.style.bottom = '0';
+                    bubble.style.animationDelay = (Math.random() * 0.3) + 's';
+
+                    document.body.appendChild(bubble);
+                    animManager.addAnimation(bubble, 3000);
+                }, i * 200);
+            }
+        }
+
+        // Animation 8: Typewriter Message
+        function showTypewriterMessage(messageArray) {
+            const message = document.getElementById('message');
+            const text = messageArray[Math.floor(Math.random() * messageArray.length)];
+
+            message.textContent = '';
+            message.style.display = 'block';
+            message.classList.add('typewriter');
+
+            let charIndex = 0;
+            const typeInterval = setInterval(() => {
+                if (charIndex < text.length) {
+                    message.textContent += text[charIndex];
+                    charIndex++;
+                } else {
+                    clearInterval(typeInterval);
+                    setTimeout(() => {
+                        message.style.display = 'none';
+                        message.classList.remove('typewriter');
+                    }, 2000);
+                }
+            }, 50);
+        }
+
+        // Animation 9: Particle Burst System
+        function createParticleBurst(bbox) {
+            if (!bbox || performanceMode === 'low') return;
+
+            const centerX = bbox[0] + bbox[2] / 2;
+            const centerY = bbox[1] + bbox[3] / 2;
+            const count = performanceMode === 'high' ? 30 : 15;
+
+            for (let i = 0; i < count; i++) {
+                if (!animManager.canAddAnimation()) break;
+
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.dataset.created = Date.now();
+
+                const angle = (Math.PI * 2 * i) / count;
+                const distance = 100 + Math.random() * 100;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+
+                particle.style.left = centerX + 'px';
+                particle.style.top = centerY + 'px';
+                particle.style.setProperty('--tx', tx + 'px');
+                particle.style.setProperty('--ty', ty + 'px');
+                particle.style.backgroundColor = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                particle.style.animation = `particle-burst 1s ease-out forwards`;
+
+                document.body.appendChild(particle);
+                animManager.addAnimation(particle, 1000);
+            }
+        }
+
+        // Animation 10: Spotlight Effect
+        function createSpotlight(bbox) {
+            if (!bbox || !animManager.canAddAnimation()) return;
+
+            const spotlight = document.createElement('div');
+            spotlight.className = 'spotlight';
+            spotlight.dataset.created = Date.now();
+
+            const size = Math.max(bbox[2], bbox[3]) * 2;
+            spotlight.style.width = size + 'px';
+            spotlight.style.height = size + 'px';
+            spotlight.style.left = (bbox[0] + bbox[2] / 2 - size / 2) + 'px';
+            spotlight.style.top = (bbox[1] + bbox[3] / 2 - size / 2) + 'px';
+
+            document.body.appendChild(spotlight);
+            animManager.addAnimation(spotlight, 2000);
+        }
+
+        // Animation 11: Background Gradient Waves
+        function createBackgroundWaves() {
+            if (!animManager.canAddAnimation()) return;
+
+            const wave = document.createElement('div');
+            wave.className = 'wave';
+            wave.dataset.created = Date.now();
+
+            const gradient = `linear-gradient(0deg,
+                rgba(255,215,0,0.3) 0%,
+                rgba(255,105,180,0.3) 50%,
+                rgba(0,206,209,0.3) 100%)`;
+            wave.style.background = gradient;
+
+            document.body.appendChild(wave);
+            animManager.addAnimation(wave, 3000);
+        }
+
+        // Animation 12: Firework Bursts
+        function createFireworks() {
+            const positions = [
+                { left: '25%', top: '20%' },
+                { left: '75%', top: '30%' },
+                { left: '50%', top: '15%' }
+            ];
+
+            positions.forEach((pos, index) => {
+                setTimeout(() => {
+                    if (!animManager.canAddAnimation()) return;
+
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    firework.dataset.created = Date.now();
+                    firework.style.left = pos.left;
+                    firework.style.top = pos.top;
+                    firework.style.width = '100px';
+                    firework.style.height = '100px';
+                    firework.style.borderRadius = '50%';
+                    firework.style.border = '3px solid #FFD700';
+                    firework.style.animation = 'firework-burst 1s ease-out';
+
+                    document.body.appendChild(firework);
+                    animManager.addAnimation(firework, 1000);
+                }, index * 400);
+            });
+        }
+
+        // Animation 13: Duck Trail Cursor Effect
+        function activateDuckTrail() {
+            if (duckTrailActive) return;
+            duckTrailActive = true;
+            document.body.classList.add('duck-cursor');
+
+            const trailHandler = (e) => {
+                if (!animManager.canAddAnimation()) return;
+
+                const trail = document.createElement('div');
+                trail.className = 'duck-trail';
+                trail.textContent = '🦆';
+                trail.dataset.created = Date.now();
+                trail.style.left = e.clientX + 'px';
+                trail.style.top = e.clientY + 'px';
+
+                document.body.appendChild(trail);
+                animManager.addAnimation(trail, 500);
+            };
+
+            document.addEventListener('mousemove', trailHandler);
+
+            setTimeout(() => {
+                document.removeEventListener('mousemove', trailHandler);
+                document.body.classList.remove('duck-cursor');
+                duckTrailActive = false;
+            }, 5000);
+        }
+
+        // Animation 14 & 15: Sound Effects
+        function playQuack(tier = 'good') {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+                if (tier === 'epic') {
+                    // Triple quack for epic
+                    [0, 0.3, 0.6].forEach(delay => {
+                        setTimeout(() => playQuackSound(audioContext), delay * 1000);
+                    });
+                } else {
+                    // Single quack for good/great
+                    playQuackSound(audioContext);
+                }
+            } catch (e) {
+                console.log('Audio not available');
+            }
+        }
+
+        function playQuackSound(audioContext) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 400;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        function playFanfare() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C, E, G, C (major chord)
+
+                notes.forEach((freq, index) => {
+                    setTimeout(() => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+
+                        oscillator.frequency.value = freq;
+                        oscillator.type = 'triangle';
+
+                        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.4);
+                    }, index * 100);
+                });
+            } catch (e) {
+                console.log('Audio not available');
+            }
+        }
+
+        // Start when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
